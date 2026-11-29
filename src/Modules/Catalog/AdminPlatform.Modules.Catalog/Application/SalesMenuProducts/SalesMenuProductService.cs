@@ -62,6 +62,28 @@ public sealed class SalesMenuProductService : ISalesMenuProductService
         return ToResponse(menuProduct);
     }
 
+    public async Task ReorderAsync(ReorderSalesMenuProductsRequest request, CancellationToken cancellationToken)
+    {
+        if (!await _db.SalesMenus.AnyAsync(m => m.Id == request.SalesMenuId, cancellationToken))
+        {
+            throw new NotFoundException(nameof(SalesMenu), request.SalesMenuId);
+        }
+
+        var placements = await _db.SalesMenuProducts
+            .Where(mp => mp.SalesMenuId == request.SalesMenuId)
+            .OrderBy(mp => mp.SortOrder)
+            .ToListAsync(cancellationToken);
+
+        var ordered = SortOrdering.Apply(placements, request.OrderedIds, mp => mp.Id,
+            "One or more menu products do not belong to this menu.");
+        for (var index = 0; index < ordered.Count; index++)
+        {
+            ordered[index].SetSortOrder(index + 1);
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
         var menuProduct = await FindOrThrowAsync(id, cancellationToken);

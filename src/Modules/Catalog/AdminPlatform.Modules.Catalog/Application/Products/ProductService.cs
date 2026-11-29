@@ -63,7 +63,8 @@ public sealed class ProductService : IProductService
                 p.CreatedAtUtc,
                 p.UpdatedAtUtc,
                 p.ThumbnailMediaId,
-                null))
+                null,
+                p.BadgeColor))
             .AsSplitQuery()
             .ToPagedResultAsync(request, cancellationToken);
 
@@ -93,7 +94,7 @@ public sealed class ProductService : IProductService
         var slug = await ResolveSlugAsync(request.Slug, request.Name, productId: null, cancellationToken);
 
         var product = Product.Create(request.Name, slug, request.CategoryId, ToDetails(request.Price, request.OldPrice,
-            request.Description, request.Content, request.IsActive, request.Badge, request.Rating, request.RatingCount));
+            request.Description, request.Content, request.IsActive, request.Badge, request.Rating, request.RatingCount, request.BadgeColor));
         product.SetThumbnail(request.ThumbnailMediaId);
         product.ReplaceMedia(request.MediaIds ?? []);
         product.ReplaceModifierGroups(request.ModifierGroupIds ?? []);
@@ -118,7 +119,7 @@ public sealed class ProductService : IProductService
         // from list data (e.g. CSV import) must not wipe it. An empty string clears it.
         var content = request.Content is null ? product.Content : request.Content;
         product.Update(request.Name, slug, request.CategoryId, ToDetails(request.Price, request.OldPrice,
-            request.Description, content, request.IsActive, request.Badge, request.Rating, request.RatingCount));
+            request.Description, content, request.IsActive, request.Badge, request.Rating, request.RatingCount, request.BadgeColor));
         product.SetThumbnail(request.ThumbnailMediaId);
         product.ReplaceMedia(request.MediaIds ?? []);
         product.ReplaceModifierGroups(request.ModifierGroupIds ?? []);
@@ -257,9 +258,9 @@ public sealed class ProductService : IProductService
     }
 
     private ProductDetails ToDetails(decimal price, decimal? oldPrice, string? description, string? content, bool isActive,
-        string? badge, decimal? rating, int? ratingCount) =>
+        string? badge, decimal? rating, int? ratingCount, string? badgeColor) =>
         new(price, oldPrice, description, string.IsNullOrWhiteSpace(content) ? null : _sanitizer.Sanitize(content),
-            isActive, badge, rating, ratingCount);
+            isActive, badge, rating, ratingCount, badgeColor);
 
     private async Task<Product> FindOrThrowAsync(Guid id, CancellationToken cancellationToken) =>
         await _db.Products
@@ -297,5 +298,6 @@ public sealed class ProductService : IProductService
         product.Media.OrderBy(m => m.SortOrder).Select(m => m.MediaId).ToList(),
         product.ModifierGroups.OrderBy(g => g.SortOrder).Select(g => g.ModifierGroupId).ToList(),
         product.CreatedAtUtc,
-        product.UpdatedAtUtc);
+        product.UpdatedAtUtc,
+        BadgeColor: product.BadgeColor);
 }
