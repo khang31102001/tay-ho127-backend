@@ -180,6 +180,11 @@ namespace AdminPlatform.Modules.Catalog.Infrastructure.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("badge");
 
+                    b.Property<string>("BadgeColor")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("badge_color");
+
                     b.Property<Guid?>("CategoryId")
                         .HasColumnType("uuid")
                         .HasColumnName("category_id");

@@ -78,6 +78,23 @@ public sealed class CategoryService : ICategoryService
         return ToResponse(category);
     }
 
+    public async Task ReorderAsync(ReorderCategoriesRequest request, CancellationToken cancellationToken)
+    {
+        var siblings = await _db.Categories
+            .Where(c => c.ParentId == request.ParentId)
+            .OrderBy(c => c.SortOrder).ThenBy(c => c.Name)
+            .ToListAsync(cancellationToken);
+
+        var ordered = SortOrdering.Apply(siblings, request.OrderedIds, c => c.Id,
+            "One or more categories do not belong to this parent category.");
+        for (var index = 0; index < ordered.Count; index++)
+        {
+            ordered[index].SetSortOrder(index + 1);
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<CategoryDeleteImpactResponse> GetDeleteImpactAsync(Guid id, CancellationToken cancellationToken)
     {
         await FindOrThrowAsync(id, cancellationToken);

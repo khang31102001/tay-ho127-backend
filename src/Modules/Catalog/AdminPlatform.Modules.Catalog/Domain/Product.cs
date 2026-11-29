@@ -33,8 +33,14 @@ public sealed class Product : AuditableEntity
     public string? Content { get; private set; }
     public bool IsActive { get; private set; } = true;
 
+    public const int BadgeColorMaxLength = 32;
+
     /// <summary>Short label also used for site search matching (e.g. "DISH").</summary>
     public string? Badge { get; private set; }
+
+    /// <summary>Khóa màu của nhãn (bảng màu do Frontend định nghĩa, vd. "red"). Null = màu mặc định của
+    /// nhãn có sẵn trùng chữ, hoặc màu chung cho nhãn tùy chỉnh. Không có nhãn thì luôn null.</summary>
+    public string? BadgeColor { get; private set; }
 
     /// <summary>Average rating on a 0–5 scale, display only.</summary>
     public decimal? Rating { get; private set; }
@@ -92,6 +98,7 @@ public sealed class Product : AuditableEntity
         Content = string.IsNullOrWhiteSpace(details.Content) ? null : details.Content.Trim();
         IsActive = details.IsActive;
         Badge = string.IsNullOrWhiteSpace(details.Badge) ? null : details.Badge.Trim();
+        BadgeColor = Badge is null || string.IsNullOrWhiteSpace(details.BadgeColor) ? null : details.BadgeColor.Trim();
         Rating = details.Rating;
         RatingCount = details.RatingCount;
     }
@@ -160,4 +167,5 @@ public sealed record ProductDetails(
     bool IsActive,
     string? Badge,
     decimal? Rating,
-    int? RatingCount);
+    int? RatingCount,
+    string? BadgeColor = null);

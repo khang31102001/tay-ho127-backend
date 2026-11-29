@@ -44,4 +44,7 @@ public sealed class Category : AuditableEntity
         SortOrder = sortOrder;
         IsActive = isActive;
     }
+
+    /// <summary>Position among its siblings; renumbered by drag-and-drop reorder.</summary>
+    public void SetSortOrder(int sortOrder) => SortOrder = sortOrder;
 }
