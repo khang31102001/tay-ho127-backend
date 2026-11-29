@@ -107,6 +107,44 @@ public class CatalogCrudTests
     }
 
     [Fact]
+    public async Task Drag_and_drop_reorder_renumbers_and_badge_color_reaches_the_public_snapshot()
+    {
+        using var client = await AuthTestHelper.CreateAdminClientAsync(_factory);
+        var suffix = Guid.NewGuid().ToString("n")[..8];
+
+        var group = await CreateAsync<CategoryResponse>(client, "/api/v1/catalog/categories", new CreateCategoryRequest($"Nhóm {suffix}", null, 1, true));
+        var first = await CreateAsync<CategoryResponse>(client, "/api/v1/catalog/categories", new CreateCategoryRequest($"A {suffix}", group.Id, 1, true));
+        var second = await CreateAsync<CategoryResponse>(client, "/api/v1/catalog/categories", new CreateCategoryRequest($"B {suffix}", group.Id, 2, true));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync("/api/v1/catalog/categories/reorder",
+            new ReorderCategoriesRequest(group.Id, [second.Id, first.Id]))).StatusCode);
+        Assert.Equal(1, (await client.GetFromJsonAsync<CategoryResponse>($"/api/v1/catalog/categories/{second.Id}"))!.SortOrder);
+        Assert.Equal(2, (await client.GetFromJsonAsync<CategoryResponse>($"/api/v1/catalog/categories/{first.Id}"))!.SortOrder);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/api/v1/catalog/categories/reorder",
+            new ReorderCategoriesRequest(null, [first.Id]))).StatusCode);
+
+        var p1 = await CreateAsync<ProductResponse>(client, "/api/v1/catalog/products", new CreateProductRequest(
+            $"Món 1 {suffix}", null, first.Id, 15500.5m, null, null, null, true, "Bán chạy nhất", null, null, [], [], BadgeColor: "red"));
+        var p2 = await CreateAsync<ProductResponse>(client, "/api/v1/catalog/products", new CreateProductRequest(
+            $"Món 2 {suffix}", null, first.Id, 20000, null, null, null, true, null, null, null, [], []));
+        Assert.Equal(15500.5m, p1.Price);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/v1/catalog/products", new CreateProductRequest(
+            $"Món 3 {suffix}", null, first.Id, 1000, null, null, null, true, "Mới", null, null, [], [], BadgeColor: "#ff0000"))).StatusCode);
+
+        var menu = await CreateAsync<SalesMenuResponse>(client, "/api/v1/catalog/sales-menus", new CreateSalesMenuRequest($"reorder-{suffix}", "Thực đơn sắp xếp", true));
+        var mp1 = await CreateAsync<SalesMenuProductResponse>(client, "/api/v1/catalog/sales-menu-products", new CreateSalesMenuProductRequest(menu.Id, p1.Id, null, 0, true));
+        var mp2 = await CreateAsync<SalesMenuProductResponse>(client, "/api/v1/catalog/sales-menu-products", new CreateSalesMenuProductRequest(menu.Id, p2.Id, null, 1, true));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync("/api/v1/catalog/sales-menu-products/reorder",
+            new ReorderSalesMenuProductsRequest(menu.Id, [mp2.Id, mp1.Id]))).StatusCode);
+
+        using var anonymous = _factory.CreateClient();
+        var snapshot = (await anonymous.GetFromJsonAsync<PublicCatalogResponse>("/api/v1/catalog/public"))!;
+        Assert.Equal([mp2.Id, mp1.Id], snapshot.SalesMenuProducts.Where(mp => mp.SalesMenuId == menu.Id).Select(mp => mp.Id));
+        Assert.Equal("red", Assert.Single(snapshot.Products, p => p.Id == p1.Id).BadgeColor);
+    }
+
+    [Fact]
     public async Task Admin_endpoints_require_authentication_but_the_public_snapshot_does_not()
     {
         using var anonymous = _factory.CreateClient();

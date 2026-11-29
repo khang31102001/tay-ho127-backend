@@ -142,6 +142,74 @@ public class CatalogServiceTests
             () => menus.CreateAsync(new CreateSalesMenuRequest("thuc-don-chinh", "Trùng mã", true), None));
     }
 
+    [Fact]
+    public async Task Reordering_categories_renumbers_siblings_and_keeps_unsent_ones_after()
+    {
+        var sut = new CategoryService(NewDb());
+        var group = await sut.CreateAsync(new CreateCategoryRequest("Món ăn", null, 1, true), None);
+        var a = await sut.CreateAsync(new CreateCategoryRequest("A", group.Id, 5, true), None);
+        var b = await sut.CreateAsync(new CreateCategoryRequest("B", group.Id, 7, true), None);
+        var c = await sut.CreateAsync(new CreateCategoryRequest("C", group.Id, 9, true), None);
+
+        // c lên đầu, b không gửi (danh sách cũ ở client) → xếp sau, giữ thứ tự tương đối.
+        await sut.ReorderAsync(new ReorderCategoriesRequest(group.Id, [c.Id, a.Id]), None);
+
+        Assert.Equal(1, (await sut.GetByIdAsync(c.Id, None)).SortOrder);
+        Assert.Equal(2, (await sut.GetByIdAsync(a.Id, None)).SortOrder);
+        Assert.Equal(3, (await sut.GetByIdAsync(b.Id, None)).SortOrder);
+        Assert.Equal(1, (await sut.GetByIdAsync(group.Id, None)).SortOrder);
+
+        // Danh mục của cha khác không được sắp chung.
+        await Assert.ThrowsAsync<BusinessRuleValidationException>(
+            () => sut.ReorderAsync(new ReorderCategoriesRequest(null, [a.Id]), None));
+    }
+
+    [Fact]
+    public async Task Reordering_menu_products_renumbers_only_that_menu()
+    {
+        var db = NewDb();
+        var category = await new CategoryService(db).CreateAsync(new CreateCategoryRequest("Bánh cuốn", null, 1, true), None);
+        var products = new ProductService(db, new ProductContentSanitizer(), new FakeCatalogMediaLookup());
+        var p1 = await products.CreateAsync(ProductRequest("Món 1", category.Id), None);
+        var p2 = await products.CreateAsync(ProductRequest("Món 2", category.Id), None);
+        var menus = new SalesMenuService(db);
+        var menu = await menus.CreateAsync(new CreateSalesMenuRequest("chinh", "Chính", true), None);
+        var other = await menus.CreateAsync(new CreateSalesMenuRequest("phu", "Phụ", true), None);
+        var sut = new SalesMenuProductService(db);
+
+        var first = await sut.CreateAsync(new CreateSalesMenuProductRequest(menu.Id, p1.Id, null, 0, true), None);
+        var second = await sut.CreateAsync(new CreateSalesMenuProductRequest(menu.Id, p2.Id, null, 1, true), None);
+        var elsewhere = await sut.CreateAsync(new CreateSalesMenuProductRequest(other.Id, p1.Id, null, 0, true), None);
+
+        await sut.ReorderAsync(new ReorderSalesMenuProductsRequest(menu.Id, [second.Id, first.Id]), None);
+
+        Assert.Equal(1, (await sut.GetByIdAsync(second.Id, None)).SortOrder);
+        Assert.Equal(2, (await sut.GetByIdAsync(first.Id, None)).SortOrder);
+        Assert.Equal(0, (await sut.GetByIdAsync(elsewhere.Id, None)).SortOrder);
+
+        await Assert.ThrowsAsync<BusinessRuleValidationException>(
+            () => sut.ReorderAsync(new ReorderSalesMenuProductsRequest(menu.Id, [elsewhere.Id]), None));
+        await Assert.ThrowsAsync<NotFoundException>(
+            () => sut.ReorderAsync(new ReorderSalesMenuProductsRequest(Guid.NewGuid(), [first.Id]), None));
+    }
+
+    [Fact]
+    public async Task Badge_color_is_saved_with_the_badge_and_cleared_without_it()
+    {
+        var db = NewDb();
+        var category = await new CategoryService(db).CreateAsync(new CreateCategoryRequest("Bánh cuốn", null, 1, true), None);
+        var sut = new ProductService(db, new ProductContentSanitizer(), new FakeCatalogMediaLookup());
+
+        var created = await sut.CreateAsync(ProductRequest("Bánh cuốn thịt", category.Id) with { Badge = "Bán chạy nhất", BadgeColor = "red" }, None);
+        Assert.Equal("Bán chạy nhất", created.Badge);
+        Assert.Equal("red", created.BadgeColor);
+        Assert.Equal("red", (await sut.GetByIdAsync(created.Id, None)).BadgeColor);
+
+        var cleared = await sut.UpdateAsync(created.Id, UpdateRequest("Bánh cuốn thịt", category.Id, null) with { Badge = null, BadgeColor = "red" }, None);
+        Assert.Null(cleared.Badge);
+        Assert.Null(cleared.BadgeColor);
+    }
+
     private static CreateProductRequest ProductRequest(string name, Guid categoryId) =>
         new(name, null, categoryId, 50000, null, null, null, true, null, null, null, ["media-banh-cuon-dish"], []);
 

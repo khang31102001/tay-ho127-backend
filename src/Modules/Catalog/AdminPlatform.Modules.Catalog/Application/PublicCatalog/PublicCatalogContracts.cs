@@ -26,7 +26,8 @@ public sealed record PublicProductResponse(
     IReadOnlyList<string> MediaIds,
     IReadOnlyList<Guid> ModifierGroupIds,
     Guid? ThumbnailMediaId = null,
-    string? ThumbnailUrl = null);
+    string? ThumbnailUrl = null,
+    string? BadgeColor = null);
 
 /// <summary>The rich-text detail of one product, fetched only by its product page (kept out of the
 /// snapshot so listing pages never download it).</summary>
