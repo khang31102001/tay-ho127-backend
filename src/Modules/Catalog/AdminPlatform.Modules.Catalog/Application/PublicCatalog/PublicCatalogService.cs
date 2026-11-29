@@ -45,7 +45,8 @@ public sealed class PublicCatalogService : IPublicCatalogService
                 p.Media.OrderBy(m => m.SortOrder).Select(m => m.MediaId).ToList(),
                 p.ModifierGroups.OrderBy(g => g.SortOrder).Select(g => g.ModifierGroupId).ToList(),
                 p.ThumbnailMediaId,
-                null))
+                null,
+                p.BadgeColor))
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
 

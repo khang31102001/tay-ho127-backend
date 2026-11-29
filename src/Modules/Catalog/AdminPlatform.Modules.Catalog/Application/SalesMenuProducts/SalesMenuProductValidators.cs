@@ -21,3 +21,13 @@ public sealed class UpdateSalesMenuProductRequestValidator : AbstractValidator<U
         RuleFor(x => x.PriceOverride).GreaterThanOrEqualTo(0);
     }
 }
+
+public sealed class ReorderSalesMenuProductsRequestValidator : AbstractValidator<ReorderSalesMenuProductsRequest>
+{
+    public ReorderSalesMenuProductsRequestValidator()
+    {
+        RuleFor(x => x.SalesMenuId).NotEmpty();
+        RuleFor(x => x.OrderedIds).NotEmpty();
+        RuleForEach(x => x.OrderedIds).NotEmpty();
+    }
+}

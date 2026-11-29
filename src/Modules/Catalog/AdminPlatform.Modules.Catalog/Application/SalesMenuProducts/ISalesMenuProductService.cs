@@ -12,5 +12,8 @@ public interface ISalesMenuProductService
 
     Task<SalesMenuProductResponse> UpdateAsync(Guid id, UpdateSalesMenuProductRequest request, CancellationToken cancellationToken);
 
+    /// <summary>Đánh lại thứ tự món trong một thực đơn (kéo-thả), trong một lần lưu.</summary>
+    Task ReorderAsync(ReorderSalesMenuProductsRequest request, CancellationToken cancellationToken);
+
     Task DeleteAsync(Guid id, CancellationToken cancellationToken);
 }

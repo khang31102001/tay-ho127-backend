@@ -19,6 +19,8 @@ public sealed class CreateProductRequestValidator : AbstractValidator<CreateProd
         RuleFor(x => x.Content).Must(content => HtmlText.CountWords(content) <= Product.MaxContentWords)
             .WithMessage($"Content can have at most {Product.MaxContentWords} words.");
         RuleFor(x => x.Badge).MaximumLength(64);
+        RuleFor(x => x.BadgeColor).MaximumLength(Product.BadgeColorMaxLength).Matches("^[a-z0-9-]+$")
+            .When(x => !string.IsNullOrEmpty(x.BadgeColor));
         RuleFor(x => x.Rating).InclusiveBetween(0, 5);
         RuleFor(x => x.RatingCount).GreaterThanOrEqualTo(0);
         RuleFor(x => x.MediaIds).Must(ids => ids is null || ids.Count <= Product.MaxMediaCount)
@@ -44,6 +46,8 @@ public sealed class UpdateProductRequestValidator : AbstractValidator<UpdateProd
         RuleFor(x => x.Content).Must(content => HtmlText.CountWords(content) <= Product.MaxContentWords)
             .WithMessage($"Content can have at most {Product.MaxContentWords} words.");
         RuleFor(x => x.Badge).MaximumLength(64);
+        RuleFor(x => x.BadgeColor).MaximumLength(Product.BadgeColorMaxLength).Matches("^[a-z0-9-]+$")
+            .When(x => !string.IsNullOrEmpty(x.BadgeColor));
         RuleFor(x => x.Rating).InclusiveBetween(0, 5);
         RuleFor(x => x.RatingCount).GreaterThanOrEqualTo(0);
         RuleFor(x => x.MediaIds).Must(ids => ids is null || ids.Count <= Product.MaxMediaCount)

@@ -19,3 +19,13 @@ public sealed class UpdateCategoryRequestValidator : AbstractValidator<UpdateCat
         RuleFor(x => x.ParentId).NotEqual(Guid.Empty);
     }
 }
+
+public sealed class ReorderCategoriesRequestValidator : AbstractValidator<ReorderCategoriesRequest>
+{
+    public ReorderCategoriesRequestValidator()
+    {
+        RuleFor(x => x.ParentId).NotEqual(Guid.Empty);
+        RuleFor(x => x.OrderedIds).NotEmpty();
+        RuleForEach(x => x.OrderedIds).NotEmpty();
+    }
+}
