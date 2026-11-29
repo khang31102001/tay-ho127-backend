@@ -51,6 +51,16 @@ public sealed class CategoriesController : ControllerBase
         return Ok(await _categoryService.UpdateAsync(id, request, cancellationToken));
     }
 
+    /// <summary>Kéo-thả: sắp lại các danh mục cùng cha theo thứ tự gửi lên, SortOrder đánh lại 1..n.</summary>
+    [HttpPut("reorder")]
+    [RequirePermission(CatalogPermissions.CategoriesUpdate)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Reorder([FromBody] ReorderCategoriesRequest request, CancellationToken cancellationToken)
+    {
+        await _categoryService.ReorderAsync(request, cancellationToken);
+        return NoContent();
+    }
+
     /// <summary>Xem trước ảnh hưởng của việc xóa: bao nhiêu danh mục con dời lên, bao nhiêu sản phẩm thành "chưa phân loại".</summary>
     [HttpGet("{id:guid}/delete-impact")]
     [RequirePermission(CatalogPermissions.CategoriesDelete)]

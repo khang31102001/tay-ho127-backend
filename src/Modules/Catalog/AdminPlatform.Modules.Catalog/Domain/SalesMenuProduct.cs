@@ -40,4 +40,7 @@ public sealed class SalesMenuProduct : AuditableEntity
         SortOrder = sortOrder;
         IsAvailable = isAvailable;
     }
+
+    /// <summary>Position on the menu; renumbered by drag-and-drop reorder.</summary>
+    public void SetSortOrder(int sortOrder) => SortOrder = sortOrder;
 }
