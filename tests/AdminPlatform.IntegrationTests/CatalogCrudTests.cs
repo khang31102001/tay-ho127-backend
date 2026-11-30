@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using AdminPlatform.Common.Pagination;
 using AdminPlatform.Modules.Catalog.Application.Categories;
 using AdminPlatform.Modules.Catalog.Application.ModifierGroups;
 using AdminPlatform.Modules.Catalog.Application.Products;
@@ -142,6 +143,33 @@ public class CatalogCrudTests
         var snapshot = (await anonymous.GetFromJsonAsync<PublicCatalogResponse>("/api/v1/catalog/public"))!;
         Assert.Equal([mp2.Id, mp1.Id], snapshot.SalesMenuProducts.Where(mp => mp.SalesMenuId == menu.Id).Select(mp => mp.Id));
         Assert.Equal("red", Assert.Single(snapshot.Products, p => p.Id == p1.Id).BadgeColor);
+    }
+
+    [Fact]
+    public async Task Menus_reorder_renumbers_and_the_public_snapshot_follows_the_order()
+    {
+        using var client = await AuthTestHelper.CreateAdminClientAsync(_factory);
+        var suffix = Guid.NewGuid().ToString("n")[..8];
+
+        var first = await CreateAsync<SalesMenuResponse>(client, "/api/v1/catalog/sales-menus", new CreateSalesMenuRequest($"m1-{suffix}", "Một", true));
+        var second = await CreateAsync<SalesMenuResponse>(client, "/api/v1/catalog/sales-menus", new CreateSalesMenuRequest($"m2-{suffix}", "Hai", true));
+        Assert.True(second.SortOrder > first.SortOrder);
+
+        var all = (await client.GetFromJsonAsync<PagedResult<SalesMenuResponse>>("/api/v1/catalog/sales-menus?pageSize=200"))!.Items;
+        var newOrder = all.Select(m => m.Id).Where(id => id != second.Id).Prepend(second.Id).ToList();
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync("/api/v1/catalog/sales-menus/reorder",
+            new ReorderSalesMenusRequest(newOrder))).StatusCode);
+
+        var reordered = (await client.GetFromJsonAsync<PagedResult<SalesMenuResponse>>("/api/v1/catalog/sales-menus?pageSize=200"))!.Items;
+        Assert.Equal(newOrder, reordered.Select(m => m.Id));
+        Assert.Equal(Enumerable.Range(1, reordered.Count), reordered.Select(m => m.SortOrder));
+
+        using var anonymous = _factory.CreateClient();
+        var snapshot = (await anonymous.GetFromJsonAsync<PublicCatalogResponse>("/api/v1/catalog/public"))!;
+        Assert.Equal(second.Id, snapshot.SalesMenus[0].Id);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/api/v1/catalog/sales-menus/reorder",
+            new ReorderSalesMenusRequest([Guid.NewGuid()]))).StatusCode);
     }
 
     [Fact]

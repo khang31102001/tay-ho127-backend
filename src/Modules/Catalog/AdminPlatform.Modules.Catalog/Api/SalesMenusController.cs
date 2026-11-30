@@ -51,6 +51,16 @@ public sealed class SalesMenusController : ControllerBase
         return Ok(await _salesMenuService.UpdateAsync(id, request, cancellationToken));
     }
 
+    /// <summary>Kéo-thả trên danh sách thực đơn: sắp lại theo thứ tự gửi lên, SortOrder đánh lại 1..n.</summary>
+    [HttpPut("reorder")]
+    [RequirePermission(CatalogPermissions.SalesMenusUpdate)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Reorder([FromBody] ReorderSalesMenusRequest request, CancellationToken cancellationToken)
+    {
+        await _salesMenuService.ReorderAsync(request, cancellationToken);
+        return NoContent();
+    }
+
     /// <summary>Also removes every product placement on the menu.</summary>
     [HttpDelete("{id:guid}")]
     [RequirePermission(CatalogPermissions.SalesMenusDelete)]

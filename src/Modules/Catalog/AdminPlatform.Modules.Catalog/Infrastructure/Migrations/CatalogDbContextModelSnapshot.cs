@@ -511,6 +511,12 @@ namespace AdminPlatform.Modules.Catalog.Infrastructure.Migrations
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
 
+                    b.Property<int>("SortOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("sort_order");
+
                     b.Property<DateTime?>("UpdatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at_utc");
@@ -525,6 +531,9 @@ namespace AdminPlatform.Modules.Catalog.Infrastructure.Migrations
                     b.HasIndex("Code")
                         .IsUnique()
                         .HasDatabaseName("ix_sales_menus_code");
+
+                    b.HasIndex("SortOrder")
+                        .HasDatabaseName("ix_sales_menus_sort_order");
 
                     b.ToTable("sales_menus", "catalog");
                 });
