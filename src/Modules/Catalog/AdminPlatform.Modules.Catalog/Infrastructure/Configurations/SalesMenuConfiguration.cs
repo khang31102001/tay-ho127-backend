@@ -15,6 +15,8 @@ internal sealed class SalesMenuConfiguration : IEntityTypeConfiguration<SalesMen
         builder.Property(m => m.Code).HasMaxLength(SalesMenu.MaxCodeLength).IsRequired();
         builder.HasIndex(m => m.Code).IsUnique();
         builder.Property(m => m.Name).HasMaxLength(200).IsRequired();
+        builder.Property(m => m.SortOrder).HasDefaultValue(0);
+        builder.HasIndex(m => m.SortOrder);
     }
 }
 

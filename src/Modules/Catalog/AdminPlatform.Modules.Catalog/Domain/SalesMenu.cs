@@ -13,6 +13,9 @@ public sealed partial class SalesMenu : AuditableEntity
     public string Name { get; private set; } = string.Empty;
     public bool IsActive { get; private set; } = true;
 
+    /// <summary>Vị trí trong danh sách thực đơn (1..n) — cũng là thứ tự các khu thực đơn trên trang /thuc-don.</summary>
+    public int SortOrder { get; private set; }
+
     [GeneratedRegex("^[a-z0-9]+(?:-[a-z0-9]+)*$")]
     private static partial Regex CodeRegex();
 
@@ -45,4 +48,7 @@ public sealed partial class SalesMenu : AuditableEntity
         Name = Guard.NotNullOrWhiteSpace(name, nameof(name)).Trim();
         IsActive = isActive;
     }
+
+    /// <summary>Đặt vị trí; do service gán (thực đơn mới xếp cuối, kéo-thả đánh lại 1..n).</summary>
+    public void SetSortOrder(int sortOrder) => SortOrder = sortOrder;
 }

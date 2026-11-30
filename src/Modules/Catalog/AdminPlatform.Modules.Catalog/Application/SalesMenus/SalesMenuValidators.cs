@@ -20,3 +20,12 @@ public sealed class UpdateSalesMenuRequestValidator : AbstractValidator<UpdateSa
         RuleFor(x => x.Name).NotEmpty().MaximumLength(200);
     }
 }
+
+public sealed class ReorderSalesMenusRequestValidator : AbstractValidator<ReorderSalesMenusRequest>
+{
+    public ReorderSalesMenusRequestValidator()
+    {
+        RuleFor(x => x.OrderedIds).NotEmpty();
+        RuleForEach(x => x.OrderedIds).NotEmpty();
+    }
+}
