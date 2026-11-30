@@ -33,7 +33,8 @@ public sealed record PublicProductResponse(
 /// snapshot so listing pages never download it).</summary>
 public sealed record PublicProductContentResponse(string Slug, string? Content);
 
-public sealed record PublicSalesMenuResponse(Guid Id, string Code, string Name);
+/// <summary>Danh sách đã xếp theo SortOrder (thứ tự Admin kéo-thả) — Site vẽ các khu thực đơn theo thứ tự này.</summary>
+public sealed record PublicSalesMenuResponse(Guid Id, string Code, string Name, int SortOrder = 0);
 
 public sealed record PublicSalesMenuProductResponse(Guid Id, Guid SalesMenuId, Guid ProductId, decimal? PriceOverride, int SortOrder);
 

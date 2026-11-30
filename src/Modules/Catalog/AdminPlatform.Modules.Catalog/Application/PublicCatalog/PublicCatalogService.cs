@@ -64,8 +64,8 @@ public sealed class PublicCatalogService : IPublicCatalogService
 
         var salesMenus = await _db.SalesMenus.AsNoTracking()
             .Where(m => m.IsActive)
-            .OrderBy(m => m.CreatedAtUtc)
-            .Select(m => new PublicSalesMenuResponse(m.Id, m.Code, m.Name))
+            .OrderBy(m => m.SortOrder).ThenBy(m => m.CreatedAtUtc)
+            .Select(m => new PublicSalesMenuResponse(m.Id, m.Code, m.Name, m.SortOrder))
             .ToListAsync(cancellationToken);
 
         var salesMenuProducts = await _db.SalesMenuProducts.AsNoTracking()
