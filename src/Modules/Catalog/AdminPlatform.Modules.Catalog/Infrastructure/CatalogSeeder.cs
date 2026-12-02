@@ -72,6 +72,7 @@ public static class CatalogSeeder
         foreach (var seedMenu in seed.SalesMenus)
         {
             var menu = SalesMenu.Create(seedMenu.Code, seedMenu.Name, seedMenu.IsActive);
+            menu.SetSortOrder(salesMenuIds.Count + 1);
             salesMenuIds[seedMenu.Key] = menu.Id;
             db.SalesMenus.Add(menu);
         }

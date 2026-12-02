@@ -125,6 +125,26 @@ public class CatalogServiceTests
     }
 
     [Fact]
+    public async Task New_menus_go_last_and_reorder_renumbers_the_whole_list()
+    {
+        var sut = new SalesMenuService(NewDb());
+        var a = await sut.CreateAsync(new CreateSalesMenuRequest("a", "A", true), None);
+        var b = await sut.CreateAsync(new CreateSalesMenuRequest("b", "B", true), None);
+        var c = await sut.CreateAsync(new CreateSalesMenuRequest("c", "C", false), None);
+        Assert.Equal([1, 2, 3], new[] { a.SortOrder, b.SortOrder, c.SortOrder });
+
+        // c lên đầu; b không gửi (danh sách cũ ở client) → xếp sau, giữ thứ tự tương đối.
+        await sut.ReorderAsync(new ReorderSalesMenusRequest([c.Id, a.Id]), None);
+
+        var listed = (await sut.ListAsync(new PagedRequest(), null, None)).Items;
+        Assert.Equal([c.Id, a.Id, b.Id], listed.Select(m => m.Id));
+        Assert.Equal([1, 2, 3], listed.Select(m => m.SortOrder));
+
+        await Assert.ThrowsAsync<BusinessRuleValidationException>(
+            () => sut.ReorderAsync(new ReorderSalesMenusRequest([Guid.NewGuid()]), None));
+    }
+
+    [Fact]
     public async Task A_product_can_be_placed_on_a_menu_only_once()
     {
         var db = NewDb();

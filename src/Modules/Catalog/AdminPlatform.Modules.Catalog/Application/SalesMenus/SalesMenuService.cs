@@ -29,9 +29,11 @@ public sealed class SalesMenuService : ISalesMenuService
             query = query.Where(m => EF.Functions.ILike(m.Code, pattern) || EF.Functions.ILike(m.Name, pattern));
         }
 
-        query = request.IsDescending ? query.OrderByDescending(m => m.CreatedAtUtc) : query.OrderBy(m => m.CreatedAtUtc);
+        query = request.IsDescending
+            ? query.OrderByDescending(m => m.SortOrder).ThenByDescending(m => m.CreatedAtUtc)
+            : query.OrderBy(m => m.SortOrder).ThenBy(m => m.CreatedAtUtc);
 
-        var projected = query.Select(m => new SalesMenuResponse(m.Id, m.Code, m.Name, m.IsActive, m.CreatedAtUtc, m.UpdatedAtUtc));
+        var projected = query.Select(m => new SalesMenuResponse(m.Id, m.Code, m.Name, m.IsActive, m.CreatedAtUtc, m.UpdatedAtUtc, m.SortOrder));
         return await projected.ToPagedResultAsync(request, cancellationToken);
     }
 
@@ -48,6 +50,8 @@ public sealed class SalesMenuService : ISalesMenuService
         }
 
         var menu = SalesMenu.Create(request.Code, request.Name, request.IsActive);
+        // Thực đơn mới xếp cuối danh sách.
+        menu.SetSortOrder((await _db.SalesMenus.MaxAsync(m => (int?)m.SortOrder, cancellationToken) ?? 0) + 1);
         _db.SalesMenus.Add(menu);
         await _db.SaveChangesAsync(cancellationToken);
         return ToResponse(menu);
@@ -59,6 +63,21 @@ public sealed class SalesMenuService : ISalesMenuService
         menu.Update(request.Name, request.IsActive);
         await _db.SaveChangesAsync(cancellationToken);
         return ToResponse(menu);
+    }
+
+    public async Task ReorderAsync(ReorderSalesMenusRequest request, CancellationToken cancellationToken)
+    {
+        var menus = await _db.SalesMenus
+            .OrderBy(m => m.SortOrder).ThenBy(m => m.CreatedAtUtc)
+            .ToListAsync(cancellationToken);
+
+        var ordered = SortOrdering.Apply(menus, request.OrderedIds, m => m.Id, "One or more menus do not exist.");
+        for (var index = 0; index < ordered.Count; index++)
+        {
+            ordered[index].SetSortOrder(index + 1);
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>Hard delete; the menu's product placements are removed with it (cascade).</summary>
@@ -74,5 +93,5 @@ public sealed class SalesMenuService : ISalesMenuService
             ?? throw new NotFoundException(nameof(SalesMenu), id);
 
     private static SalesMenuResponse ToResponse(SalesMenu menu) =>
-        new(menu.Id, menu.Code, menu.Name, menu.IsActive, menu.CreatedAtUtc, menu.UpdatedAtUtc);
+        new(menu.Id, menu.Code, menu.Name, menu.IsActive, menu.CreatedAtUtc, menu.UpdatedAtUtc, menu.SortOrder);
 }
